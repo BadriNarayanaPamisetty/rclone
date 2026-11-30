@@ -2089,7 +2089,9 @@ func (f *Fs) run(ctx context.Context, cmd string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("run: get SFTP connection: %w", err)
 	}
-	defer f.putSftpConnection(&c, err)
+	defer func() {
+		f.putSftpConnection(&c, err)
+	}()
 
 	// Send keepalives while the connection is open
 	defer close(c.sendKeepAlives(keepAliveInterval))
