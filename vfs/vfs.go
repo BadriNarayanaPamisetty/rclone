@@ -1018,10 +1018,13 @@ func (vfs *VFS) CreateSymlink(oldname, newname string) (Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer fs.CheckClose(fh, &err)
 
 	// Write the symlink data
 	_, err = fh.Write([]byte(strings.ReplaceAll(oldname, "\\", "/")))
+	fs.CheckClose(fh, &err)
+	if err != nil {
+		return nil, err
+	}
 
 	return file, nil
 }
