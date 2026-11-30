@@ -45,6 +45,7 @@ import (
 	"github.com/rclone/rclone/fs/operations"
 	"github.com/rclone/rclone/fstest"
 	"github.com/rclone/rclone/fstest/fstests"
+	"github.com/rclone/rclone/fstest/mockobject"
 	"github.com/rclone/rclone/lib/pacer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -2448,3 +2449,17 @@ func TestRcatInputFailurePreservesDestination(t *testing.T) {
 type rcatFailedInput struct{ err error }
 
 func (r rcatFailedInput) Read([]byte) (int, error) { return 0, r.err }
+
+// Check a failure hashing a download is counted exactly once
+func TestHashSumDownloadError(t *testing.T) {
+	ctx := accounting.WithStatsGroup(context.Background(), t.Name())
+	o := mockobject.New("file").WithContent([]byte("hello"), mockobject.SeekModeNone)
+
+	_, err := operations.HashSum(ctx, hash.Type(1<<30), false, true, o)
+	require.ErrorContains(t, err, "hash unsupported")
+	assert.Equal(t, int64(1), accounting.Stats(ctx).GetErrors())
+
+	// Callers count the error too
+	_ = fs.CountError(ctx, err)
+	assert.Equal(t, int64(1), accounting.Stats(ctx).GetErrors())
+}
